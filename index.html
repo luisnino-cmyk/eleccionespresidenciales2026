@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiencia Empresarial – Candidatos 2026</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
+<style>
+  :root{
+    --bg:#f6f8fb; --panel:#ffffff; --text:#0f172a; --muted:#475569; --line:#e2e8f0;
+    --brand:#3b82f6; --ok:#16a34a; --warn:#f59e0b; --danger:#ef4444;
+    --shadow:0 6px 20px rgba(2,6,23,.08);
+  }
+  html.dark{
+    --bg:#0b1220; --panel:#0f172a; --text:#e5e7eb; --muted:#94a3b8; --line:#1f2937;
+    --shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+       background:var(--bg);color:var(--text);line-height:1.45}
+  .wrap{max-width:1200px;margin:auto;padding:24px}
+  header{background:linear-gradient(135deg,#111827, #1f2937 60%, #0b1220);
+         color:#fff;border-radius:18px;padding:28px 20px;box-shadow:var(--shadow)}
+  header h1{margin:0 0 6px;font-size:clamp(22px,3.5vw,34px);letter-spacing:.2px}
+  header p{margin:4px 0 0;color:#cbd5e1}
+  .toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+  .pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
+        color:#e5e7eb;padding:8px 12px;border-radius:999px;font-size:14px}
+  .grid{display:grid;gap:16px;margin-top:20px}
+  @media(min-width:1000px){.grid{grid-template-columns:1.2fr 1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;
+        box-shadow:var(--shadow)}
+  .card h3{margin:0 0 12px;font-size:18px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .search{flex:1;min-width:220px}
+  input[type="text"], input[type="number"]{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+    background:transparent;color:var(--text)
+  }
+  button{border:0;border-radius:10px;background:var(--brand);color:#fff;font-weight:600;
+         padding:10px 12px;cursor:pointer;transition:.15s}
+  button:hover{filter:brightness(1.05);transform:translateY(-1px)}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  .chip{padding:8px 10px;border-radius:999px;border:1px solid var(--line);cursor:pointer;
+        user-select:none;background:transparent}
+  .chip.sel{background:rgba(59,130,246,.12);border-color:#93c5fd}
+  .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+  .cand{padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+  .cand.sel{outline:2px solid #93c5fd;outline-offset:2px;background:rgba(59,130,246,.06)}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:8px;vertical-align:middle}
+  .weights{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  .wrow{display:grid;grid-template-columns:auto 1fr 58px;gap:10px;align-items:center}
+  input[type="range"]{width:100%}
+  .chartBox{height:440px}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  thead th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  th, td{padding:10px;border-bottom:1px dashed var(--line);text-align:left}
+  tbody tr:hover{background:rgba(148,163,184,.08)}
+  .score{font-variant-numeric:tabular-nums;font-weight:700}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .badge{font-size:12px;background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.35);
+         color:#6366f1;padding:2px 8px;border-radius:999px}
+  .muted{color:var(--muted);font-size:13px}
+  .foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:10px}
+  .hidden{display:none!important}
+  .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+        border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:2px 6px}
+  /* Editable cell */
+  td[contenteditable="true"]{background:rgba(59,130,246,.06);outline:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Experiencia empresarial – Candidatos Presidencia Colombia 2026</h1>
+    <p>Comparador interactivo basado en <strong>Empresas, Productos, Riqueza, Gestión</strong>. Todo el dataset es editable e importable.</p>
+    <div class="toolbar">
+      <span class="pill">⚖️ Ponderación privada 90% &nbsp;/&nbsp; pública 10% (ajustable)</span>
+      <button id="darkBtn" class="ghost" aria-pressed="false" title="Alternar modo oscuro (D)">🌙 Modo oscuro</button>
+      <button id="shareBtn" class="ghost" title="Copiar enlace con tus datos">🔗 Compartir</button>
+      <label class="ghost" style="padding:10px 12px;display:inline-flex;gap:8px;align-items:center;cursor:pointer">
+        ⬆️ Importar CSV/JSON
+        <input id="fileInput" type="file" accept=".csv,.json" class="hidden" />
+      </label>
+      <button id="exportBtn" class="ghost" title="Descargar JSON">⬇️ Exportar</button>
+      <button id="resetBtn" class="ghost" title="Restablecer datos iniciales">↺ Reset</button>
+    </div>
+  </header>
+
+  <section class="grid" aria-label="Paneles">
+    <!-- Selección y filtros -->
+    <div class="card" aria-labelledby="selTitle">
+      <h3 id="selTitle">Selecciona candidatos y ajusta pesos</h3>
+      <div class="row" style="gap:10px;margin-bottom:10px">
+        <div class="search">
+          <input id="q" type="text" placeholder="Buscar candidato por nombre…" aria-label="Buscar candidato">
+        </div>
+        <button id="selectAll" class="ghost">Seleccionar todos</button>
+        <button id="clearSel" class="ghost">Limpiar selección</button>
+      </div>
+
+      <div id="chips" class="list" role="listbox" aria-multiselectable="true"></div>
+
+      <div class="weights" style="margin-top:14px">
+        <div class="card">
+          <div class="wrow">
+            <label for="wEmp"><strong>Empresas</strong></label>
+            <input id="wEmp" type="range" min="0" max="100" value="30">
+            <input id="nEmp" type="number" min="0" max="100" value="30" aria-label="Peso Empresas (%)">
+          </div>
+          <div class="wrow">
+            <label for="wPro"><strong>Productos</strong></label>
+            <input id="wPro" type="range" min="0" max="100" value="30">
+            <input id="nPro" type="number" min="0" max="100" value="30" aria-label="Peso Productos (%)">
+          </div>
+        </div>
+        <div class="card">
+          <div class="wrow">
+            <label for="wRiq"><strong>Riqueza</strong></label>
+            <input id="wRiq" type="range" min="0" max="100" value="30">
+            <input id="nRiq" type="number" min="0" max="100" value="30" aria-label="Peso Riqueza (%)">
+          </div>
+          <div class="wrow">
+            <label for="wGes"><strong>Gestión</strong></label>
+            <input id="wGes" type="range" min="0" max="100" value="10">
+            <input id="nGes" type="number" min="0" max="100" value="10" aria-label="Peso Gestión (%)">
+          </div>
+        </div>
+      </div>
+      <p class="muted">Consejo: oprime <span class="kbd">D</span> para modo oscuro, <span class="kbd">/</span> para buscar.</p>
+    </div>
+
+    <!-- Gráficos -->
+    <div class="card">
+      <h3>Comparación visual</h3>
+      <div class="row" style="gap:8px;margin-bottom:8px">
+        <button id="radarBtn" class="ghost">Radar</button>
+        <button id="barsBtn" class="ghost">Barras</button>
+        <span class="muted">Máx: 10 por métrica</span>
+      </div>
+      <div class="chartBox"><canvas id="chart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Tabla -->
+  <section class="card" aria-labelledby="tabTitle" style="margin-top:16px">
+    <h3 id="tabTitle">Tabla comparativa (editable)</h3>
+    <div class="row" style="gap:8px;margin-bottom:8px">
+      <button id="sortAvg" class="ghost">Ordenar por promedio</button>
+      <button id="addRow" class="ghost">➕ Añadir candidato</button>
+    </div>
+    <div style="overflow:auto">
+      <table id="tbl" aria-describedby="tabDesc">
+        <caption id="tabDesc" class="muted" style="text-align:left;margin-bottom:6px">
+          Doble-clic en una celda para editar. Enter para guardar.
+        </caption>
+        <thead>
+          <tr>
+            <th>Candidato</th>
+            <th>Empresas</th>
+            <th>Productos</th>
+            <th>Riqueza</th>
+            <th>Gestión</th>
+            <th>Promedio</th>
+            <th>Color</th>
+            <th>Notas</th>
+            <th>Sel</th>
+            <th>🗑</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="foot">
+      <span class="muted">⚠️ Esta interfaz es técnica/visual. <strong>No valida veracidad</strong> ni hace afirmaciones fácticas; los datos son de ejemplo y deben ser sustentados por quien la publica.</span>
+      <div class="badges">
+        <span class="badge">Chart.js</span>
+        <span class="badge">Editable</span>
+        <span class="badge">CSV/JSON</span>
+        <span class="badge">Share-URL</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* =========================
+   Utils “hacker-grade”
+   ========================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const clamp10 = v => Math.max(0, Math.min(10, Number(v)||0));
+const fmt1 = n => Number(n).toFixed(1);
+const uid = () => Math.random().toString(36).slice(2,9);
+
+// Encode/Decode state to URL (base64 JSON)
+const encodeState = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+const decodeState = (s) => JSON.parse(decodeURIComponent(escape(atob(s))));
+
+// LocalStorage keys
+const LS_DATA = "c2026:data:v2";
+const LS_UI   = "c2026:ui";
+
+/* =========================
+   Datos de ejemplo (editables)
+   ========================= */
+const seed = [
+  {name:"Abelardo de la Espriella", color:"#9c27b0", empresas:10, productos:10, riqueza:9,  gestion:8,  notas:"De La Espriella Lawyers; licores; moda; inmobiliaria"},
+  {name:"Daniel Quintero",          color:"#2196f3", empresas:10, productos:4,  riqueza:4,  gestion:5,  notas:"Intrasoft; iNNpulsa; Valle del Software"},
+  {name:"Miguel Uribe Londoño",     color:"#4caf50", empresas:10, productos:0,  riqueza:5,  gestion:5,  notas:"Fedecacao; automotriz (Casa Británica)"},
+  {name:"David Luna",               color:"#ef4444", empresas:0,  productos:7,  riqueza:2,  gestion:5,  notas:"Alianza In; MinTIC; políticas digitales"},
+  {name:"María F. Cabal",           color:"#ff9800", empresas:10, productos:4,  riqueza:5,  gestion:6,  notas:"STC; Fundagán"},
+  {name:"Vicky Dávila",             color:"#e91e63", empresas:0,  productos:7,  riqueza:2,  gestion:7,  notas:"Dirección Semana"},
+  {name:"Juan C. Pinzón",           color:"#ff6f00", empresas:0,  productos:7,  riqueza:2,  gestion:7,  notas:"MinDefensa; Embajador; Citigroup"},
+  {name:"Mauricio Cárdenas",        color:"#7c3aed", empresas:0,  productos:7,  riqueza:4,  gestion:7,  notas:"Exministro; EEB; Juntas"},
+  {name:"Claudia López",            color:"#fb923c", empresas:0,  productos:7,  riqueza:2,  gestion:5,  notas:"Alcaldía; Senado"},
+  {name:"Roy Barreras",             color:"#8bc34a", empresas:10, productos:4,  riqueza:5,  gestion:6,  notas:"IPS; inmobiliarias; Senado"},
+  {name:"Sergio Fajardo",           color:"#06b6d4", empresas:0,  productos:7,  riqueza:2,  gestion:5,  notas:"Alcaldía; Gobernación; académico"},
+  {name:"Carolina Corcho",          color:"#e11d48", empresas:0,  productos:10, riqueza:2,  gestion:5,  notas:"Exministra Salud"},
+  {name:"Iván Cepeda",              color:"#9333ea", empresas:0,  productos:10, riqueza:2,  gestion:5,  notas:"Senador; MOVICE"}
+].map(x => ({id:uid(), ...x}));
+
+/* =========================
+   Estado
+   ========================= */
+let data = loadInitialData();
+let selected = new Set(data.slice(0,3).map(d=>d.id));
+let weights = {empresas:30, productos:30, riqueza:30, gestion:10};
+let chartType = 'radar';
+let chart;
+
+/* =========================
+   Inicialización
+   ========================= */
+document.addEventListener('DOMContentLoaded', () => {
+  initDarkMode();
+  renderChips();
+  bindWeights();
+  bindControls();
+  renderTable();
+  renderChart();
+});
+
+/* =========================
+   Carga inicial (URL/LS)
+   ========================= */
+function loadInitialData(){
+  try{
+    const url = new URL(location.href);
+    const s = url.searchParams.get('s');
+    if (s){ const o = decodeState(s); if (Array.isArray(o.data)) { localStorage.setItem(LS_DATA, JSON.stringify(o)); return o.data; } }
+  }catch{}
+  const ls = localStorage.getItem(LS_DATA);
+  if (ls){ try{ return JSON.parse(ls).data }catch{} }
+  persist();
+  return structuredClone(seed);
+}
+function persist(){
+  localStorage.setItem(LS_DATA, JSON.stringify({data, weights}));
+}
+
+/* =========================
+   UI: chips/selección/búsqueda
+   ========================= */
+function renderChips(){
+  const q = ($('#q').value||'').toLowerCase().trim();
+  const cont = $('#chips'); cont.innerHTML='';
+  data.filter(d => d.name.toLowerCase().includes(q)).forEach(d=>{
+    const div = document.createElement('div');
+    div.className = 'cand' + (selected.has(d.id)?' sel':'');
+    div.setAttribute('role','option');
+    div.setAttribute('aria-selected', selected.has(d.id));
+    div.innerHTML = `<span class="dot" style="background:${d.color}"></span>${d.name}
+                     <div class="badges" style="margin-top:6px">
+                       <span class="badge">Avg ${fmt1(avg(d))}</span>
+                       <span class="badge">E ${d.empresas}</span>
+                       <span class="badge">P ${d.productos}</span>
+                       <span class="badge">R ${d.riqueza}</span>
+                       <span class="badge">G ${d.gestion}</span>
+                     </div>`;
+    div.onclick = ()=>{ toggleSel(d.id); };
+    cont.appendChild(div);
+  });
+}
+function toggleSel(id){
+  selected.has(id) ? selected.delete(id) : selected.add(id);
+  renderChips(); renderTable(); renderChart();
+}
+
+/* =========================
+   Pesos
+   ========================= */
+function bindWeights(){
+  const pairs = [
+    ['wEmp','nEmp','empresas'],
+    ['wPro','nPro','productos'],
+    ['wRiq','nRiq','riqueza'],
+    ['wGes','nGes','gestion'],
+  ];
+  for (const [rID,nID,key] of pairs){
+    const r = $('#'+rID), n = $('#'+nID);
+    const sync = (src,val)=>{ r.value=val; n.value=val; weights[key]=Number(val); persist(); renderTable(); renderChart(); };
+    r.addEventListener('input', e=>sync('r', e.target.value));
+    n.addEventListener('input', e=>sync('n', Math.max(0, Math.min(100, e.target.value))));
+  }
+}
+
+/* =========================
+   Controles superiores
+   ========================= */
+function bindControls(){
+  $('#q').addEventListener('input', renderChips);
+  document.addEventListener('keydown', e=>{
+    if (e.key === '/'){ e.preventDefault(); $('#q').focus(); }
+    if (e.key.toLowerCase() === 'd'){ $('#darkBtn').click(); }
+  });
+  $('#selectAll').onclick = ()=>{ data.forEach(d=>selected.add(d.id)); renderChips(); renderTable(); renderChart(); };
+  $('#clearSel').onclick = ()=>{ selected.clear(); renderChips(); renderTable(); renderChart(); };
+  $('#radarBtn').onclick = ()=>{ chartType='radar'; renderChart(); };
+  $('#barsBtn').onclick = ()=>{ chartType='bar'; renderChart(); };
+  $('#sortAvg').onclick = ()=>{ data.sort((a,b)=>avg(b)-avg(a)); renderTable(); renderChips(); };
+  $('#addRow').onclick = addRow;
+  $('#resetBtn').onclick = ()=>{ data = structuredClone(seed); selected = new Set(data.slice(0,3).map(d=>d.id)); persist(); renderChips(); renderTable(); renderChart(); };
+  $('#exportBtn').onclick = ()=>downloadJSON({data, weights}, 'candidatos_2026.json');
+  $('#shareBtn').onclick = shareState;
+  $('#fileInput').addEventListener('change', handleImport);
+  $('#darkBtn').onclick = toggleDark;
+}
+
+/* =========================
+   Tabla editable
+   ========================= */
+function renderTable(){
+  const tb = $('#tbody'); tb.innerHTML='';
+  const rows = data.map(d => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td contenteditable="true" data-k="name">${escapeHTML(d.name)}</td>
+      <td contenteditable="true" data-k="empresas">${d.empresas}</td>
+      <td contenteditable="true" data-k="productos">${d.productos}</td>
+      <td contenteditable="true" data-k="riqueza">${d.riqueza}</td>
+      <td contenteditable="true" data-k="gestion">${d.gestion}</td>
+      <td class="score">${fmt1(avg(d))}</td>
+      <td contenteditable="true" data-k="color">${d.color}</td>
+      <td contenteditable="true" data-k="notas">${escapeHTML(d.notas||'')}</td>
+      <td><input type="checkbox" ${selected.has(d.id)?'checked':''} aria-label="Seleccionar ${escapeHTML(d.name)}"></td>
+      <td><button class="ghost" title="Eliminar">✖</button></td>
+    `;
+    // Toggle checkbox
+    tr.querySelector('input[type="checkbox"]').addEventListener('change', (e)=>{
+      e.target.checked ? selected.add(d.id) : selected.delete(d.id);
+      renderChips(); renderChart();
+    });
+    // Delete
+    tr.querySelector('button').onclick = ()=>{
+      if (confirm('¿Eliminar candidato?')) {
+        selected.delete(d.id);
+        data = data.filter(x=>x.id!==d.id);
+        persist(); renderChips(); renderTable(); renderChart();
+      }
+    };
+    // Edit handlers
+    tr.querySelectorAll('[contenteditable="true"]').forEach(cell=>{
+      cell.addEventListener('blur', ()=>commitCell(d, cell));
+      cell.addEventListener('keydown', (e)=>{
+        if (e.key==='Enter'){ e.preventDefault(); cell.blur(); }
+      });
+    });
+    // Colorize name dot next to table? Use left border via style
+    tr.style.borderLeft = `4px solid ${d.color}`;
+    tb.appendChild(tr);
+    return tr;
+  });
+}
+function commitCell(d, cell){
+  const k = cell.dataset.k;
+  let v = cell.innerText.trim();
+  if (['empresas','productos','riqueza','gestion'].includes(k)){ v = clamp10(v); cell.innerText = v; d[k]=v; }
+  else if (k==='color'){ if(/^#([0-9A-F]{3}){1,2}$/i.test(v)) d.color=v; else alert('Color hex inválido (#RRGGBB).'); }
+  else if (k==='name'){ d.name = v; }
+  else if (k==='notas'){ d.notas = v; }
+  persist(); renderChips(); renderTable(); renderChart();
+}
+function addRow(){
+  const n = {id:uid(), name:"Nuevo candidato", color:"#14b8a6", empresas:0, productos:0, riqueza:0, gestion:0, notas:""};
+  data.push(n); selected.add(n.id); persist(); renderChips(); renderTable(); renderChart();
+}
+
+/* =========================
+   Cálculos
+   ========================= */
+function avg(d){
+  const sumW = weights.empresas + weights.productos + weights.riqueza + weights.gestion;
+  const w = key => (weights[key] / sumW);
+  const val = d.empresas*w('empresas') + d.productos*w('productos') + d.riqueza*w('riqueza') + d.gestion*w('gestion');
+  return Math.round(val*10)/10;
+}
+
+/* =========================
+   Gráficos (Chart.js)
+   ========================= */
+function renderChart(){
+  const ctx = $('#chart').getContext('2d');
+  if (chart){ chart.destroy(); }
+  const sel = data.filter(d=>selected.has(d.id));
+  const labels = ['Empresas','Productos','Riqueza','Gestión'];
+  const datasets = sel.map(d=>({
+    label: d.name,
+    data: [d.empresas, d.productos, d.riqueza, d.gestion],
+    backgroundColor: hexToRgba(d.color, .15),
+    borderColor: d.color, borderWidth:2, pointBackgroundColor: d.color
+  }));
+
+  if (chartType==='radar'){
+    chart = new Chart(ctx, {
+      type:'radar',
+      data:{labels, datasets},
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        scales:{ r:{ min:0, max:10, ticks:{ stepSize:2 }, grid:{ color: getGrid() } } },
+        plugins:{ legend:{ position:'bottom', labels:{ boxWidth:12 } },
+                  tooltip:{ callbacks:{ label: ctx => `${ctx.dataset.label}: ${ctx.formattedValue}` } } }
+      }
+    });
+  } else {
+    // Barras apiladas por métrica
+    chart = new Chart(ctx, {
+      type:'bar',
+      data:{ labels,
+        datasets: sel.map(d=>({
+          label:d.name, data:[d.empresas,d.productos,d.riqueza,d.gestion],
+          backgroundColor: hexToRgba(d.color, .6), borderColor:d.color, borderWidth:1
+        }))
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        scales:{
+          x:{ stacked:true, ticks:{ color: getText() }, grid:{ color:getGrid() } },
+          y:{ stacked:true, min:0, max:10, ticks:{ stepSize:2 }, grid:{ color:getGrid() } }
+        },
+        plugins:{ legend:{ position:'bottom' } }
+      }
+    });
+  }
+}
+function getGrid(){ return document.documentElement.classList.contains('dark') ? 'rgba(148,163,184,.25)' : '#e5e7eb'; }
+function getText(){ return getComputedStyle(document.documentElement).getPropertyValue('--text'); }
+function hexToRgba(hex, a){
+  const h = hex.replace('#',''); const i = parseInt(h.length===3? h.split('').map(x=>x+x).join(''):h,16);
+  const r=(i>>16)&255, g=(i>>8)&255, b=i&255; return `rgba(${r},${g},${b},${a})`;
+}
+
+/* =========================
+   Import/Export/Share
+   ========================= */
+function downloadJSON(obj, filename){
+  const blob = new Blob([JSON.stringify(obj,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), {href:url, download:filename});
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+function shareState(){
+  const state = encodeState({data, weights});
+  const url = new URL(location.href);
+  url.searchParams.set('s', state);
+  navigator.clipboard.writeText(url.toString()).then(()=>{
+    alert('Enlace copiado con tus datos y pesos.');
+  });
+}
+async function handleImport(e){
+  const f = e.target.files[0]; if (!f) return;
+  const txt = await f.text();
+  try{
+    if (f.name.endsWith('.json')){
+      const o = JSON.parse(txt);
+      if (!Array.isArray(o.data||o)) throw new Error('JSON inválido');
+      const pack = Array.isArray(o) ? {data:o, weights} : o;
+      data = pack.data.map(x => ({id:uid(), ...x}));
+      if (pack.weights) weights = pack.weights;
+    } else {
+      // CSV: name,color,empresas,productos,riqueza,gestion,notas
+      const rows = txt.split(/\r?\n/).filter(Boolean);
+      const hdr = rows.shift().split(',').map(x=>x.trim().toLowerCase());
+      const need = ["name","color","empresas","productos","riqueza","gestion"];
+      if (!need.every(k=>hdr.includes(k))) throw new Error('CSV requiere columnas: name,color,empresas,productos,riqueza,gestion');
+      data = rows.map(r=>{
+        const cols = r.split(','); const obj={id:uid()};
+        hdr.forEach((h,i)=> obj[h]=cols[i]?.trim());
+        obj.empresas=clamp10(obj.empresas); obj.productos=clamp10(obj.productos);
+        obj.riqueza=clamp10(obj.riqueza); obj.gestion=clamp10(obj.gestion);
+        return obj;
+      });
+    }
+    persist(); selected = new Set(data.slice(0,3).map(d=>d.id));
+    renderChips(); renderTable(); renderChart();
+  }catch(err){
+    alert('Error al importar: '+ err.message);
+  } finally {
+    e.target.value='';
+  }
+}
+
+/* =========================
+   Modo oscuro
+   ========================= */
+function initDarkMode(){
+  try{
+    const ls = JSON.parse(localStorage.getItem(LS_UI)||'{}');
+    if (ls.dark) document.documentElement.classList.add('dark');
+    $('#darkBtn').setAttribute('aria-pressed', document.documentElement.classList.contains('dark'));
+  }catch{}
+}
+function toggleDark(){
+  document.documentElement.classList.toggle('dark');
+  const pressed = document.documentElement.classList.contains('dark');
+  $('#darkBtn').setAttribute('aria-pressed', pressed);
+  localStorage.setItem(LS_UI, JSON.stringify({dark:pressed}));
+  renderChart();
+}
+
+/* =========================
+   Seguridad mínima HTML
+   ========================= */
+function escapeHTML(s){ return (s||'').replace(/[&<>"']/g, m=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m])); }
+</script>
+</body>
+</html>
